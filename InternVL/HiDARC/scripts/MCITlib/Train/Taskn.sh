@@ -178,9 +178,19 @@ if [ "$PREVIOUS" != "$PREVIOUS_RAW" ]; then
     echo "Resolved previous checkpoint: $PREVIOUS_RAW -> $PREVIOUS"
 fi
 
-DEFAULT_CACHE_TAG=$(basename "$DATA_PATH" .json)
-DEFAULT_DESCRIPTION_CACHE_DIR="$PREVIOUS/reference_description_cache_${DESCRIPTION_CACHE_MODEL_SOURCE}_${DEFAULT_CACHE_TAG}_${DESCRIPTION_CACHE_FORMAT}"
-DESCRIPTION_CACHE_DIR="${DESCRIPTION_CACHE_DIR:-$(read_optional_config "$TRAIN_CONFIG" description_cache_dir "$DEFAULT_DESCRIPTION_CACHE_DIR")}"
+# Only remove directories created by this invocation. Explicit cache paths may
+# contain reusable user data and are never deleted automatically.
+CONFIGURED_DESCRIPTION_CACHE_DIR=$(read_optional_config "$TRAIN_CONFIG" description_cache_dir "")
+OWNED_DESCRIPTION_CACHE_DIR=""
+if [ -n "${DESCRIPTION_CACHE_DIR:-}" ]; then
+    : # Environment override takes precedence.
+elif [ -n "$CONFIGURED_DESCRIPTION_CACHE_DIR" ]; then
+    DESCRIPTION_CACHE_DIR="$CONFIGURED_DESCRIPTION_CACHE_DIR"
+else
+    mkdir -p "$OUTPUT_DIR"
+    OWNED_DESCRIPTION_CACHE_DIR=$(mktemp -d "$OUTPUT_DIR/.description-cache-task${CUR_TASK}.XXXXXX")
+    DESCRIPTION_CACHE_DIR="$OWNED_DESCRIPTION_CACHE_DIR"
+fi
 export DESCRIPTION_CACHE_DIR
 quarantine_incomplete_cache_dir "$DESCRIPTION_CACHE_DIR" "Task${CUR_TASK} description cache"
 
@@ -422,3 +432,10 @@ fi
     --spectral_route_channel_dim "$SPECTRAL_ROUTE_CHANNEL_DIM" \
     --report_to none \
     $EXTRA_ARGS
+
+# Reaching here means the training process completed successfully. Keep the
+# cache on failure so an interrupted run can be resumed with an explicit path.
+if [ -n "$OWNED_DESCRIPTION_CACHE_DIR" ]; then
+    rm -rf -- "$OWNED_DESCRIPTION_CACHE_DIR"
+    echo "Removed task description cache: $OWNED_DESCRIPTION_CACHE_DIR"
+fi

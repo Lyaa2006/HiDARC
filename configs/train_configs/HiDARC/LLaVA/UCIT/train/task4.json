@@ -15,6 +15,5 @@
   "description_energy_margin": 30,
   "standard_ce_weight": 3,
   "description_cache_model_source": "base",
-  "description_cache_dir": "__REPO_ROOT__/checkpoints/UCIT/LLaVA/HiDESC_from_HiDeTask1_g4b8ga2/description_caches/task4_iconqa",
   "align_loss_weight": 0.005
 }

@@ -73,6 +73,19 @@ Before running a launcher, update the paths in your local configuration files:
 - `RUN_ROOT`: the directory for checkpoints, logs, and description caches;
 - `CUDA_VISIBLE_DEVICES`: the GPUs to use.
 
+### Description reference caches
+
+The task training scripts generate a separate description reference cache for
+that task under its output directory. By default, the script removes the cache
+only after training succeeds; if extraction or training fails, it keeps the
+cache and prints its path. If extraction completed, set
+`DESCRIPTION_CACHE_DIR` to that path to reuse it on a subsequent run. An
+incomplete cache may be quarantined and regenerated. An explicitly configured cache
+(via `DESCRIPTION_CACHE_DIR` or the `description_cache_dir` training setting)
+is never removed automatically. Existing caches from earlier runs are not
+removed. Generating caches again trades additional extraction time for lower
+persistent disk usage.
+
 ### Anonymous path placeholders
 
 The tracked files on `main` use only two repository-wide path placeholders:
